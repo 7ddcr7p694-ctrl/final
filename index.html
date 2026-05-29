@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>주간 플래너</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --border-color: #e9ecef;
+            --text-main: #212529;
+            --text-muted: #868e96;
+            
+            --color-school: #7fa9ce;
+            --color-math: #f2b77a;
+            --color-english: #8bc3a3;
+            --color-korean: #b29ec7;
+            --color-custom: #a2b5cd;
+            --color-special: #e67e22;
+            --color-today: #ff7a00; 
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* 상단 고정 제목 스타일 */
+        .main-header-title {
+            text-align: center;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 20px;
+            padding: 10px 0;
+            letter-spacing: -0.5px;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 3.2fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-title-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .nav-buttons {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .nav-btn {
+            background: #f1f3f5;
+            color: #495057;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        .nav-btn:hover { background: #e9ecef; }
+        .week-indicator {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-main);
+            min-width: 160px;
+            text-align: center;
+        }
+
+        .slider-viewport {
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .slider-container {
+            display: flex;
+            transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            width: 600%;
+        }
+
+        .week-panel {
+            width: 16.6666%;
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .week-panel {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .day-column {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 12px;
+            min-height: 360px;
+        }
+
+        .day-column.today-active {
+            border: 2px solid var(--color-today);
+            background-color: #fffdfb;
+        }
+
+        .day-header {
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+        .day-date {
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 10px;
+        }
+
+        .day-column.weekend-sat .day-header { color: #228be6; }
+        .day-column.weekend-sun .day-header { color: #fa5252; }
+
+        .weekend-notice {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #ced4da;
+            margin-top: 20px;
+        }
+
+        .event {
+            padding: 6px 8px;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            font-size: 0.75rem;
+            color: #ffffff;
+            font-weight: 500;
+            position: relative;
+        }
+        
+        .event.bg-school {
+            background-color: var(--color-school);
+            cursor: pointer;
+        }
+        .event.bg-special-school {
+            background-color: var(--color-special);
+            cursor: pointer;
+        }
+
+        .event .time {
+            display: block;
+            font-size: 0.65rem;
+            opacity: 0.8;
+            margin-top: 2px;
+        }
+
+        .custom-delete-btn {
+            position: absolute;
+            top: 2px; right: 4px;
+            background: none; border: none;
+            color: rgba(255, 255, 255, 0.6);
+            cursor: pointer; font-size: 0.75rem;
+        }
+        .custom-delete-btn:hover { color: #fff; }
+
+        .bg-math { background-color: var(--color-math); color: #4a3319; }
+        .bg-english { background-color: var(--color-english); color: #1c3d29; }
+        .bg-korean { background-color: var(--color-korean); }
+        .bg-custom { background-color: var(--color-custom); }
+
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px; font-weight: 500; }
+        .form-group select, .form-group input { width: 100%; padding: 8px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 0.8rem; outline: none; }
+        
+        .add-btn { width: 100%; padding: 10px; background-color: #212529; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.8rem; }
+        .add-btn:hover { background-color: #495057; }
+
+        .todo-divider { margin-top: 20px; padding-top: 15px; border-top: 1px dashed var(--border-color); }
+        .todo-list { list-style: none; overflow-y: auto; max-height: 280px; margin-top: 10px; }
+        .todo-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f1f3f5; font-size: 0.8rem; }
+        .todo-text-wrapper { display: flex; align-items: center; gap: 6px; }
+        .delete-btn { background: none; border: none; color: #fa5252; cursor: pointer; font-size: 0.75rem; }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 9999; opacity: 0; pointer-events: none;
+            transition: opacity 0.15s ease;
+        }
+        .modal-overlay.open { opacity: 1; pointer-events: auto; }
+        .modal-window { background: #ffffff; width: 90%; max-width: 360px; border-radius: 8px; padding: 20px; }
+        .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+        .modal-title { font-size: 0.95rem; font-weight: 600; }
+        .modal-close-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: #adb5bd; }
+
+        .period-list { list-style: none; }
+        .period-item { display: flex; align-items: center; padding: 8px 10px; background: #f8f9fa; border: 1px solid var(--border-color); border-radius: 4px; margin-bottom: 6px; }
+        .period-num { font-weight: 600; font-size: 0.8rem; width: 35px; color: var(--text-muted); }
+        .period-sub { font-weight: 500; font-size: 0.8rem; flex-grow: 1; }
+        .period-tea { font-size: 0.7rem; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="main-header-title">1학기 학기말고사 시간표</div>
+
+    <div class="main-layout">
+        <div class="card">
+            <div class="card-title-area">
+                <div class="card-title">일정</div>
+                <div class="nav-buttons">
+                    <button class="nav-btn" onclick="moveWeek(-1)">이전</button>
+                    <span class="week-indicator" id="week-index-label"></span>
+                    <button class="nav-btn" onclick="moveWeek(1)">다음</button>
+                </div>
+            </div>
+            
+            <div class="slider-viewport">
+                <div class="slider-container" id="main-slider">
+                    <div class="week-panel" id="panel-week-1"></div>
+                    <div class="week-panel" id="panel-week-2"></div>
+                    <div class="week-panel" id="panel-week-3"></div>
+                    <div class="week-panel" id="panel-week-4"></div>
+                    <div class="week-panel" id="panel-week-5"></div>
+                    <div class="week-panel" id="panel-week-6"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title-area" style="margin-bottom:15px;"><div class="card-title">계획 등록</div></div>
+            <div class="form-group">
+                <label>날짜</label>
+                <select id="schedule-date-select"></select>
+            </div>
+            <div class="form-group">
+                <label>시간</label>
+                <input type="text" id="schedule-time" placeholder="시간 입력">
+            </div>
+            <div class="form-group">
+                <label>할 일</label>
+                <input type="text" id="schedule-text" placeholder="내용 입력" onkeypress="if(event.keyCode==13){addPlannerItem();}">
+            </div>
+            <button class="add-btn" onclick="addPlannerItem()">저장</button>
+
+            <div class="todo-divider">
+                <ul class="todo-list" id="todo-container"></ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="timetable-modal" onclick="closeTimetableModal()">
+    <div class="modal-window" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <div class="modal-title" id="modal-date-title">시간표</div>
+            <button class="modal-close-btn" onclick="closeTimetableModal()">&times;</button>
+        </div>
+        <ul class="period-list" id="modal-period-list"></ul>
+    </div>
+</div>
+
+<script>
+    const weeksConfig = {
+        1: { label: "5월 5주차", days: [
+            { key: 'mon', dateStr: '5월 25일', fullDate: '2026-05-25' }, { key: 'tue', dateStr: '5월 26일', fullDate: '2026-05-26' }, { key: 'wed', dateStr: '5월 27일', fullDate: '2026-05-27' }, { key: 'thu', dateStr: '5월 28일', fullDate: '2026-05-28' }, { key: 'fri', dateStr: '5월 29일', fullDate: '2026-05-29' }, { key: 'sat', dateStr: '5월 30일', fullDate: '2026-05-30', isWeekend: 'sat' }, { key: 'sun', dateStr: '5월 31일', fullDate: '2026-05-31', isWeekend: 'sun' }
+        ]},
+        2: { label: "6월 1주차", days: [
+            { key: 'mon', dateStr: '6월 1일', fullDate: '2026-06-01' }, { key: 'tue', dateStr: '6월 2일', fullDate: '2026-06-02' }, { key: 'wed', dateStr: '6월 3일', fullDate: '2026-06-03' }, { key: 'thu', dateStr: '6월 4일', fullDate: '2026-06-04' }, { key: 'fri', dateStr: '6월 5일', fullDate: '2026-06-05' }, { key: 'sat', dateStr: '6월 6일', fullDate: '2026-06-06', isWeekend: 'sat' }, { key: 'sun', dateStr: '6월 7일', fullDate: '2026-06-07', isWeekend: 'sun' }
+        ]},
+        3: { label: "6월 2주차", days: [
+            { key: 'mon', dateStr: '6월 8일', fullDate: '2026-06-08' }, { key: 'tue', dateStr: '6월 9일', fullDate: '2026-06-09' }, { key: 'wed', dateStr: '6월 10일', fullDate: '2026-06-10' }, { key: 'thu', dateStr: '6월 11일', fullDate: '2026-06-11' }, { key: 'fri', dateStr: '6월 12일', fullDate: '2026-06-12' }, { key: 'sat', dateStr: '6월 13일', fullDate: '2026-06-13', isWeekend: 'sat' }, { key: 'sun', dateStr: '6월 14일', fullDate: '2026-06-14', isWeekend: 'sun' }
+        ]},
+        4: { label: "6월 3주차", days: [
+            { key: 'mon', dateStr: '6월 15일', fullDate: '2026-06-15' }, { key: 'tue', dateStr: '6월 16일', fullDate: '2026-06-16' }, { key: 'wed', dateStr: '6월 17일', fullDate: '2026-06-17' }, { key: 'thu', dateStr: '6월 18일', fullDate: '2026-06-18' }, { key: 'fri', dateStr: '6월 19일', fullDate: '2026-06-19' }, { key: 'sat', dateStr: '6월 20일', fullDate: '2026-06-20', isWeekend: 'sat' }, { key: 'sun', dateStr: '6월 21일', fullDate: '2026-06-21', isWeekend: 'sun' }
+        ]},
+        5: { label: "6월 4주차", days: [
+            { key: 'mon', dateStr: '6월 22일', fullDate: '2026-06-22' }, { key: 'tue', dateStr: '6월 23일', fullDate: '2026-06-23' }, { key: 'wed', dateStr: '6월 24일', fullDate: '2026-06-24' }, { key: 'thu', dateStr: '6월 25일', fullDate: '2026-06-25' }, { key: 'fri', dateStr: '6월 26일', fullDate: '2026-06-26' }, { key: 'sat', dateStr: '6월 27일', fullDate: '2026-06-27', isWeekend: 'sat' }, { key: 'sun', dateStr: '6월 28일', fullDate: '2026-06-28', isWeekend: 'sun' }
+        ]},
+        6: { label: "7월 1주차", days: [
+            { key: 'mon', dateStr: '6월 29일', fullDate: '2026-06-29' }, { key: 'tue', dateStr: '6월 30일', fullDate: '2026-06-30' },
+            { key: 'wed', dateStr: '7월 1일', fullDate: '2026-07-01', isSpecial: true },
+            { key: 'thu', dateStr: '7월 2일', fullDate: '2026-07-02', isSpecial: true },
+            { key: 'fri', dateStr: '7월 3일', fullDate: '2026-07-03', isSpecial: true },
+            { key: 'sat', dateStr: '7월 4일', fullDate: '2026-07-04', isWeekend: 'sat' },
+            { key: 'sun', dateStr: '7월 5일', fullDate: '2026-07-05', isWeekend: 'sun' }
+        ]}
+    };
+
+    const schoolTimeTableDB = {
+        mon: { endTime: "14:40", list: [{ per: "1교시", sub: "기가A", tea: "김동현 T" }, { per: "2교시", sub: "영어", tea: "김채현 T" }, { per: "3교시", sub: "미술", tea: "김예지 T" }, { per: "4교시", sub: "체육A", tea: "김도형 T" }, { per: "5교시", sub: "역사", tea: "홍채현 T" }, { per: "6교시", sub: "수학", tea: "이유진 T" }] },
+        tue: { endTime: "15:35", list: [{ per: "1교시", sub: "기가B", tea: "유형선 T" }, { per: "2교시", sub: "중국어", tea: "이은영 T" }, { per: "3교시", sub: "진로", tea: "김인숙 T" }, { per: "4교시", sub: "국어B", tea: "이자헌 T" }, { per: "5교시", sub: "과학A", tea: "이준엽 T" }, { per: "6교시", sub: "미술", tea: "김예지 T" }, { per: "7교시", sub: "수학", tea: "이유진 T" }] },
+        wed: { endTime: "14:40", list: [{ per: "1교시", sub: "음악", tea: "김정환 T" }, { per: "2교시", sub: "국어A", tea: "박도현 T" }, { per: "3교시", sub: "영어", tea: "김채현 T" }, { per: "4교시", sub: "중국어", tea: "이은영 T" }, { per: "5교시", sub: "과학B", tea: "정순욱 T" }, { per: "6교시", sub: "체육A", tea: "김도형 T" }] },
+        thu: { endTime: "15:35", list: [{ per: "1교시", sub: "과학A", tea: "이준엽 T" }, { per: "2교시", sub: "수학", tea: "이유진 T" }, { per: "3교시", sub: "음악", tea: "김정환 T" }, { per: "4교시", sub: "스포츠", tea: "김강모 T" }, { per: "5교시", sub: "국어B", tea: "이자헌 T" }, { per: "6교시", sub: "과학B", tea: "정순욱 T" }, { per: "7교시", sub: "영어", tea: "김채현 T" }] },
+        fri: { endTime: "14:40", list: [{ per: "1교시", sub: "체육B", tea: "조양성 T" }, { per: "2교시", sub: "기가A", tea: "김동현 T" }, { per: "3교시", sub: "수학", tea: "이유진 T" }, { per: "4교시", sub: "국어A", tea: "박도현 T" }, { per: "5교시", sub: "역사", tea: "홍채현 T" }, { per: "6교시", sub: "영어", tea: "김채현 T" }] }
+    };
+
+    /* 기말고사 당일(7/1~7/3) 시간표에서 선생님 이름 정보를 모두 제거 */
+    const specialJulyTimeTable = {
+        "2026-07-01": { endTime: "11:50", list: [{ per: "1교시", sub: "역사", tea: "" }, { per: "2교시", sub: "국어", tea: "" }, { per: "3교시", sub: "과학", tea: "" }] },
+        "2026-07-02": { endTime: "11:50", list: [{ per: "1교시", sub: "기가", tea: "" }, { per: "2교시", sub: "자습", tea: "" }, { per: "3교시", sub: "수학", tea: "" }] },
+        "2026-07-03": { endTime: "10:55", list: [{ per: "1교시", sub: "생활중국어", tea: "" }, { per: "2교시", sub: "영어", tea: "" }] }
+    };
+
+    const baseAcademySchedules = {
+        mon: [{ text: "셜대학원", time: "19:10 ~ 21:40", cls: "bg-math" }],
+        tue: [{ text: "손샘영어", time: "19:25 ~ 21:50", cls: "bg-english" }],
+        wed: [{ text: "국어의 두각", time: "16:00 ~ 19:00", cls: "bg-korean" }, { text: "셜대학원", time: "20:00 ~ 21:40", cls: "bg-math" }],
+        thu: [{ text: "셜대학원", time: "19:10 ~ 21:40", cls: "bg-math" }],
+        fri: [{ text: "손샘영어", time: "19:25 ~ 21:50", cls: "bg-english" }]
+    };
+
+    let activeWeekIdx = 1;
+    let customPlannerList = JSON.parse(localStorage.getItem('extended_sliding_planner')) || [];
+
+    function moveWeek(direction) {
+        activeWeekIdx += direction;
+        if (activeWeekIdx < 1) activeWeekIdx = 1;
+        if (activeWeekIdx > 6) activeWeekIdx = 6;
+
+        const slider = document.getElementById('main-slider');
+        const offset = (activeWeekIdx - 1) * -16.6666;
+        slider.style.transform = `translateX(${offset}%)`;
+
+        document.getElementById('week-index-label').innerText = weeksConfig[activeWeekIdx].label;
+    }
+
+    function renderPanels() {
+        const sysToday = new Date();
+        const realTodayStr = `${sysToday.getFullYear()}-${String(sysToday.getMonth() + 1).padStart(2, '0')}-${String(sysToday.getDate()).padStart(2, '0')}`;
+        const weekdayNames = {mon:'월', tue:'화', wed:'수', thu:'목', fri:'금', sat:'토', sun:'일'};
+
+        for (let w = 1; w <= 6; w++) {
+            const panel = document.getElementById(`panel-week-${w}`);
+            panel.innerHTML = '';
+
+            weeksConfig[w].days.forEach(day => {
+                const dayBox = document.createElement('div');
+                let classString = 'day-column';
+                if (day.isWeekend === 'sat') classString += ' weekend-sat';
+                if (day.isWeekend === 'sun') classString += ' weekend-sun';
+                if (day.fullDate === realTodayStr) classString += ' today-active';
+                dayBox.className = classString;
+
+                let htmlInner = `
+                    <div class="day-header">${weekdayNames[day.key]}</div>
+                    <div class="day-date">${day.dateStr}</div>
+                `;
+
+                if (!day.isWeekend) {
+                    if (day.isSpecial && specialJulyTimeTable[day.fullDate]) {
+                        const specData = specialJulyTimeTable[day.fullDate];
+                        htmlInner += `
+                            <div class="event bg-special-school" onclick="openSpecialTimetableModal('${day.fullDate}', '${day.dateStr}')">
+                                학기말고사 시간표<span class="time">~ ${specData.endTime}</span>
+                            </div>
+                        `;
+                    } else {
+                        const closeTime = schoolTimeTableDB[day.key]?.endTime || "14:40";
+                        htmlInner += `
+                            <div class="event bg-school" onclick="openTimetableModal('${day.key}', '${day.dateStr}')">
+                                학교 수업<span class="time">~ ${closeTime}</span>
+                            </div>
+                        `;
+                    }
+                } else {
+                    htmlInner += `<div class="weekend-notice">자습</div>`;
+                }
+
+                /* 7월 1일, 2일, 3일 기말고사 기간에는 고정 학원(셜대, 손샘, 두각) 노출 제외 */
+                const examDates = ['2026-07-01', '2026-07-02', '2026-07-03'];
+                if (!examDates.includes(day.fullDate)) {
+                    const academies = baseAcademySchedules[day.key] || [];
+                    academies.forEach(ac => {
+                        htmlInner += `<div class="event ${ac.cls}">${ac.text}<span class="time">${ac.time}</span></div>`;
+                    });
+                }
+
+                const matchedPlanners = customPlannerList.filter(p => p.date === day.fullDate);
+                matchedPlanners.forEach(cp => {
+                    htmlInner += `
+                        <div class="event bg-custom">
+                            <button class="custom-delete-btn" onclick="deletePlannerItem(${cp.id}, event)">×</button>
+                            ${cp.text}<span class="time">${cp.time}</span>
+                        </div>
+                    `;
+                });
+
+                dayBox.innerHTML = htmlInner;
+                panel.appendChild(dayBox);
+            });
+        }
+    }
+
+    function openTimetableModal(dayKey, dateLabel) {
+        const modal = document.getElementById('timetable-modal');
+        const title = document.getElementById('modal-date-title');
+        const listContainer = document.getElementById('modal-period-list');
+        
+        title.innerText = `${dateLabel} 시간표`;
+        listContainer.innerHTML = '';
+
+        const dayData = schoolTimeTableDB[dayKey];
+        if (dayData) {
+            dayData.list.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'period-item';
+                li.innerHTML = `
+                    <div class="period-num">${item.per}</div>
+                    <div class="period-sub">${item.sub}</div>
+                    <div class="period-tea">${item.tea}</div>
+                `;
+                listContainer.appendChild(li);
+            });
+        }
+        modal.classList.add('open');
+    }
+
+    function openSpecialTimetableModal(fullDateKey, dateLabel) {
+        const modal = document.getElementById('timetable-modal');
+        const title = document.getElementById('modal-date-title');
+        const listContainer = document.getElementById('modal-period-list');
+        
+        title.innerText = `${dateLabel} 학기말고사 시간표`;
+        listContainer.innerHTML = '';
+
+        const specData = specialJulyTimeTable[fullDateKey];
+        if (specData) {
+            specData.list.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'period-item';
+                li.innerHTML = `
+                    <div class="period-num">${item.per}</div>
+                    <div class="period-sub">${item.sub}</div>
+                    <div class="period-tea">${item.tea}</div>
+                `;
+                listContainer.appendChild(li);
+            });
+        }
+        modal.classList.add('open');
+    }
+
+    function closeTimetableModal() {
+        document.getElementById('timetable-modal').classList.remove('open');
+    }
+
+    function initSelectOptions() {
+        const select = document.getElementById('schedule-date-select');
+        select.innerHTML = '';
+        const weekdayNames = {mon:'월', tue:'화', wed:'수', thu:'목', fri:'금', sat:'토', sun:'일'};
+        
+        for (let w = 1; w <= 6; w++) {
+            weeksConfig[w].days.forEach(day => {
+                const opt = document.createElement('option');
+                opt.value = day.fullDate;
+                opt.innerText = `${day.dateStr} (${weekdayNames[day.key]})`;
+                select.appendChild(opt);
+            });
+        }
+    }
+
+    function addPlannerItem() {
+        const targetDate = document.getElementById('schedule-date-select').value;
+        const timeVal = document.getElementById('schedule-time').value.trim();
+        const textVal = document.getElementById('schedule-text').value.trim();
+        if (!textVal) return;
+
+        customPlannerList.push({ id: Date.now(), date: targetDate, time: timeVal || "시간 미정", text: textVal });
+        localStorage.setItem('extended_sliding_planner', JSON.stringify(customPlannerList));
+
+        document.getElementById('schedule-time').value = '';
+        document.getElementById('schedule-text').value = '';
+        renderPanels();
+        renderPlannerMasterList();
+    }
+
+    function deletePlannerItem(id, event) {
+        if (event) event.stopPropagation();
+        customPlannerList = customPlannerList.filter(item => item.id !== id);
+        localStorage.setItem('extended_sliding_planner', JSON.stringify(customPlannerList));
+        renderPanels();
+        renderPlannerMasterList();
+    }
+
+    function renderPlannerMasterList() {
+        const container = document.getElementById('todo-container');
+        container.innerHTML = '';
+        if (customPlannerList.length === 0) return;
+        
+        [...customPlannerList].sort((a,b) => a.date.localeCompare(b.date)).forEach(item => {
+            const li = document.createElement('li');
+            li.className = 'todo-item';
+            li.innerHTML = `
+                <div class="todo-text-wrapper">
+                    <span style="font-size:0.7rem; color:var(--text-muted);">${item.date.substring(5).replace('-', '/')}</span>
+                    <span>${item.text} (${item.time})</span>
+                </div>
+                <button class="delete-btn" onclick="deletePlannerItem(${item.id}, null)">삭제</button>
+            `;
+            container.appendChild(li);
+        });
+    }
+
+    window.onload = function() {
+        renderPanels();
+        initSelectOptions();
+        renderPlannerMasterList();
+        
+        const sysToday = new Date();
+        const realTodayStr = `${sysToday.getFullYear()}-${String(sysToday.getMonth() + 1).padStart(2, '0')}-${String(sysToday.getDate()).padStart(2, '0')}`;
+        for (let w = 1; w <= 6; w++) {
+            if (weeksConfig[w].days.some(d => d.fullDate === realTodayStr)) {
+                activeWeekIdx = w;
+                break;
+            }
+        }
+        moveWeek(0);
+    };
+</script>
+
+</body>
+</html>
